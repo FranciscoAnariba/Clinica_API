@@ -6,7 +6,7 @@ Proyecto Final - Programación Aplicada (DIA-117)
     1. Katerin Jazmín Rodríguez Hernandez 20212530053
     2. Francisco Javier Anariba Ortega 20211031055
     3. Rocío Danely Lagos Luque 20201003291
-
+       
 ## 1. Requisitos Previos:
 * Node.js v20 o Superior
 * MYSQL 8.0 o Superior
