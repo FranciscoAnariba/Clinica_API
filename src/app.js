@@ -9,6 +9,7 @@ const especialidadesRoutes = require('./routes/especialidades.routes');
 const serviciosRoutes = require('./routes/servicios.routes');
 const pacientesRoutes = require('./routes/pacientes.routes');
 const medicosRoutes = require('./routes/medicos.routes');
+const citasRoutes = require('./routes/citas.routes');
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use('/api/especialidades', especialidadesRoutes);
 app.use('/api/servicios', serviciosRoutes);
 app.use('/api/pacientes', pacientesRoutes);
 app.use('/api/medicos', medicosRoutes);
+app.use('/api/citas', citasRoutes);
 
 // Ruta 404 para endpoints no encontrados
 app.use((req, res) => {
