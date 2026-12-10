@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 const ctrl = require('../controladores/citas.controller');
 const { verificarToken } = require('../middlewares/auth.middleware');
 const { validarCampos } = require('../middlewares/validar.middleware');
@@ -7,6 +7,14 @@ const { validarCampos } = require('../middlewares/validar.middleware');
 const router = Router();
 
 router.use(verificarToken);
+
+router.get('/', ctrl.listarCitas);
+
+router.get(
+  '/:id',
+  [param('id').isInt({ min: 1 }).withMessage('ID de cita inválido'), validarCampos],
+  ctrl.obtenerCita
+);
 
 router.post(
   '/',
@@ -28,6 +36,18 @@ router.post(
     validarCampos
   ],
   ctrl.crearCita
+);
+
+router.patch(
+  '/:id/estado',
+  [
+    param('id').isInt({ min: 1 }).withMessage('ID de cita inválido'),
+    body('estado')
+      .isIn(['pendiente', 'confirmada', 'completada', 'cancelada'])
+      .withMessage("El estado debe ser 'pendiente', 'confirmada', 'completada' o 'cancelada'"),
+    validarCampos
+  ],
+  ctrl.cambiarEstadoCita
 );
 
 module.exports = router;
