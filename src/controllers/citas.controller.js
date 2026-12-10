@@ -40,7 +40,7 @@ async function crearCita(req, res, next) {
        WHERE medico_id = ?
          AND fecha = ?
          AND estado <> 'cancelada'
-         AND ABS(TIMESTAMPDIFF(MINUTE, hora, ?)) < 30`,
+         AND ABS(TIME_TO_SEC(TIMEDIFF(hora, ?))) < 1800`,
       [medico_id, fecha, hora]
     );
 
