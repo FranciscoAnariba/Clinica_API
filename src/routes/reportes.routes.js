@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const ctrl = require('../controladores/reportes.controller');
+const ctrl = require('../controllers/reportes.controller');
 const { verificarToken, esAdmin } = require('../middlewares/auth.middleware');
 
 const router = Router();

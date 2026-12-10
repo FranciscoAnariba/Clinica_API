@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const { body, param } = require('express-validator');
-const ctrl = require('../controladores/citas.controller');
+const ctrl = require('../controllers/citas.controller');
 const { verificarToken } = require('../middlewares/auth.middleware');
 const { validarCampos } = require('../middlewares/validar.middleware');
 
