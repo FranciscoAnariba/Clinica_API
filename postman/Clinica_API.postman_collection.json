@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Clinica API - Los Dolores (Hito 2)",
+    "name": "Clinica API - Los Dolores (Hito 3 Final)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -80,7 +80,9 @@
               "script": {
                 "exec": [
                   "pm.test('Login Admin 200', () => pm.response.to.have.status(200));",
-                  "const j = pm.response.json(); if (j.token) pm.globals.set('token_admin', j.token);"
+                  "const j = pm.response.json();",
+                  "pm.test('Token recibido sin hash', () => { pm.expect(j.token).to.be.a('string'); pm.expect(JSON.stringify(j)).to.not.include('hash'); });",
+                  "if (j.token) pm.globals.set('token_admin', j.token);"
                 ],
                 "type": "text/javascript"
               }
@@ -128,7 +130,55 @@
               "script": {
                 "exec": [
                   "pm.test('Login Operador 200', () => pm.response.to.have.status(200));",
-                  "const j = pm.response.json(); if (j.token) pm.globals.set('token_operador', j.token);"
+                  "const j = pm.response.json();",
+                  "if (j.token) pm.globals.set('token_operador', j.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login Clave Incorrecta (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"admin@losdolores.hn\",\n  \"contrasena\": \"ClaveEquivocada999*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza credenciales 401', () => pm.response.to.have.status(401));"
                 ],
                 "type": "text/javascript"
               }
@@ -178,7 +228,39 @@
           ]
         },
         {
-          "name": "POST Registro Usuario (Error 403 Operador)",
+          "name": "GET Perfil Sin Token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/auth/perfil",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Sin token 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Registro por Operador (Error 403)",
           "request": {
             "method": "POST",
             "header": [
@@ -213,7 +295,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Nuevo Operador\",\n  \"correo\": \"nuevo@losdolores.hn\",\n  \"contrasena\": \"Clave1234*\"\n}",
+              "raw": "{\n  \"nombre\": \"No Autorizado\",\n  \"correo\": \"noauth@losdolores.hn\",\n  \"contrasena\": \"Clave1234*\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -233,6 +315,74 @@
               }
             }
           ]
+        },
+        {
+          "name": "POST Registro Usuario por Admin (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/auth/registro",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Operador Vespertino\",\n  \"correo\": \"op_{{ts}}@losdolores.hn\",\n  \"contrasena\": \"Operador1234*\",\n  \"rol\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.globals.set('ts', Date.now());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Usuario creado 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json(); const u = j.datos || j.usuario || j;",
+                  "pm.test('Ignora rol admin enviado', () => pm.expect(u.rol).to.eql('operador'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
       ]
     },
@@ -245,7 +395,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/especialidades?pagina=1&limite=5",
+              "raw": "http://localhost:3000/api/especialidades?pagina=1&limite=10",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -262,7 +412,7 @@
                 },
                 {
                   "key": "limite",
-                  "value": "5"
+                  "value": "10"
                 }
               ]
             },
@@ -325,7 +475,74 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Dermatologia\",\n  \"descripcion\": \"Atencion dermatologica\"\n}",
+              "raw": "{\n  \"nombre\": \"Neurologia {{ts}}\",\n  \"descripcion\": \"Diagnostico neurologico\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.globals.set('ts', Date.now());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creada 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().datos || pm.response.json();",
+                  "if (d.id) pm.globals.set('esp_id', d.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Especialidad Duplicada (Error 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/especialidades",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "especialidades"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Medicina General\",\n  \"descripcion\": \"Duplicada\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -339,7 +556,49 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Creado 201', () => pm.response.to.have.status(201));"
+                  "pm.test('Duplicado 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Especialidad Inexistente (Error 404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/especialidades/99999",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "especialidades",
+                "99999"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('No encontrada 404', () => pm.response.to.have.status(404));"
                 ],
                 "type": "text/javascript"
               }
@@ -358,7 +617,7 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:3000/api/especialidades/5",
+              "raw": "http://localhost:3000/api/especialidades/{{esp_id}}",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -367,7 +626,7 @@
               "path": [
                 "api",
                 "especialidades",
-                "5"
+                "{{esp_id}}"
               ]
             },
             "auth": {
@@ -382,7 +641,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Dermatologia Clinica\",\n  \"descripcion\": \"Cuidado integral de la piel\"\n}",
+              "raw": "{\n  \"nombre\": \"Neurologia Clinica {{ts}}\",\n  \"descripcion\": \"Especialidad actualizada\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -396,7 +655,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Actualizado 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Actualizada 200', () => pm.response.to.have.status(200));"
                 ],
                 "type": "text/javascript"
               }
@@ -532,7 +791,74 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Radiografia Digital\",\n  \"precio\": 850\n}",
+              "raw": "{\n  \"nombre\": \"Ultrasonido Abdominal {{ts}}\",\n  \"precio\": 950\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.globals.set('ts', Date.now());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creado 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().datos || pm.response.json();",
+                  "if (d.id) pm.globals.set('serv_id', d.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Servicio Precio Negativo (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/servicios",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "servicios"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Servicio Invalido\",\n  \"precio\": -50\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -546,7 +872,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Creado 201', () => pm.response.to.have.status(201));"
+                  "pm.test('Validacion 400', () => pm.response.to.have.status(400));"
                 ],
                 "type": "text/javascript"
               }
@@ -565,7 +891,7 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:3000/api/servicios/6",
+              "raw": "http://localhost:3000/api/servicios/{{serv_id}}",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -574,7 +900,7 @@
               "path": [
                 "api",
                 "servicios",
-                "6"
+                "{{serv_id}}"
               ]
             },
             "auth": {
@@ -589,7 +915,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Radiografia de Torax\",\n  \"precio\": 900\n}",
+              "raw": "{\n  \"nombre\": \"Ultrasonido Pelvico {{ts}}\",\n  \"precio\": 1050\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -604,6 +930,48 @@
               "script": {
                 "exec": [
                   "pm.test('Actualizado 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Servicio Sin Historial (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/servicios/{{serv_id}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "servicios",
+                "{{serv_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Eliminado 204', () => pm.response.to.have.status(204));"
                 ],
                 "type": "text/javascript"
               }
@@ -697,7 +1065,74 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identificacion\": \"0801-1995-09876\",\n  \"nombre\": \"Carlos\",\n  \"apellido\": \"Meza\",\n  \"fecha_nacimiento\": \"1995-04-12\",\n  \"correo\": \"cmeza@correo.hn\",\n  \"telefono\": \"9911-2233\"\n}",
+              "raw": "{\n  \"identificacion\": \"0801-{{ts}}\",\n  \"nombre\": \"Carlos\",\n  \"apellido\": \"Meza\",\n  \"fecha_nacimiento\": \"1994-06-15\",\n  \"correo\": \"cmeza_{{ts}}@correo.hn\",\n  \"telefono\": \"9911-2233\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.globals.set('ts', String(Date.now()).slice(-9));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creado 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().datos || pm.response.json();",
+                  "if (d.id) pm.globals.set('pac_id', d.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Paciente Datos Invalidos (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/pacientes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "pacientes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"\",\n  \"nombre\": \"A\",\n  \"correo\": \"no-es-correo\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -711,7 +1146,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Creado 201', () => pm.response.to.have.status(201));"
+                  "pm.test('Validacion 400', () => pm.response.to.have.status(400));"
                 ],
                 "type": "text/javascript"
               }
@@ -730,7 +1165,7 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:3000/api/pacientes/5",
+              "raw": "http://localhost:3000/api/pacientes/{{pac_id}}",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -739,7 +1174,7 @@
               "path": [
                 "api",
                 "pacientes",
-                "5"
+                "{{pac_id}}"
               ]
             },
             "auth": {
@@ -754,7 +1189,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identificacion\": \"0801-1995-09876\",\n  \"nombre\": \"Carlos Alberto\",\n  \"apellido\": \"Meza\",\n  \"fecha_nacimiento\": \"1995-04-12\",\n  \"correo\": \"cmeza@correo.hn\",\n  \"telefono\": \"9911-4455\"\n}",
+              "raw": "{\n  \"identificacion\": \"0801-{{ts}}\",\n  \"nombre\": \"Carlos Alberto\",\n  \"apellido\": \"Meza\",\n  \"fecha_nacimiento\": \"1994-06-15\",\n  \"correo\": \"cmeza_{{ts}}@correo.hn\",\n  \"telefono\": \"9911-8899\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -774,6 +1209,48 @@
               }
             }
           ]
+        },
+        {
+          "name": "DELETE Paciente Con Citas (Error 409)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/pacientes/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "pacientes",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Conflicto FK 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
       ]
     },
@@ -786,7 +1263,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/medicos?estado=activo&ordenarPor=apellido&direccion=ASC",
+              "raw": "http://localhost:3000/api/medicos?estado=activo&pagina=1&limite=5",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -802,12 +1279,12 @@
                   "value": "activo"
                 },
                 {
-                  "key": "ordenarPor",
-                  "value": "apellido"
+                  "key": "pagina",
+                  "value": "1"
                 },
                 {
-                  "key": "direccion",
-                  "value": "ASC"
+                  "key": "limite",
+                  "value": "5"
                 }
               ]
             },
@@ -829,6 +1306,100 @@
               "script": {
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Medicos Prueba Inyeccion SQL (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/medicos?busqueda=' OR '1'='1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "medicos"
+              ],
+              "query": [
+                {
+                  "key": "busqueda",
+                  "value": "' OR '1'"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Consulta parametrizada segura 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Medicos Limite Excesivo (Error 400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/medicos?limite=500",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "medicos"
+              ],
+              "query": [
+                {
+                  "key": "limite",
+                  "value": "500"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Limite invalido 400', () => pm.response.to.have.status(400));"
                 ],
                 "type": "text/javascript"
               }
@@ -870,7 +1441,76 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"especialidad_id\": 1,\n  \"nombre\": \"Andrea\",\n  \"apellido\": \"Salgado\",\n  \"numero_colegiado\": \"CMH-5120\",\n  \"correo\": \"asalgado@losdolores.hn\",\n  \"telefono\": \"9900-1122\"\n}",
+              "raw": "{\n  \"especialidad_id\": 1,\n  \"nombre\": \"Andrea\",\n  \"apellido\": \"Salgado\",\n  \"numero_colegiado\": \"CMH-{{ts}}\",\n  \"correo\": \"asalgado_{{ts}}@losdolores.hn\",\n  \"telefono\": \"9900-1122\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.globals.set('ts', String(Date.now()).slice(-6));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creado 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().datos || pm.response.json();",
+                  "if (d.id) pm.globals.set('med_id', d.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Cambiar Estado Medico Inactivo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/medicos/{{med_id}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "medicos",
+                "{{med_id}}",
+                "estado"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -884,7 +1524,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Creado 201', () => pm.response.to.have.status(201));"
+                  "pm.test('Estado actualizado 200', () => pm.response.to.have.status(200));"
                 ],
                 "type": "text/javascript"
               }
@@ -892,7 +1532,7 @@
           ]
         },
         {
-          "name": "PATCH Cambiar Estado Medico",
+          "name": "PATCH Cambiar Estado Medico Activo",
           "request": {
             "method": "PATCH",
             "header": [
@@ -903,7 +1543,7 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:3000/api/medicos/4/estado",
+              "raw": "http://localhost:3000/api/medicos/{{med_id}}/estado",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -912,7 +1552,7 @@
               "path": [
                 "api",
                 "medicos",
-                "4",
+                "{{med_id}}",
                 "estado"
               ]
             },
@@ -942,7 +1582,630 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Estado actualizado 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Estado reactivado 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Transacciones ACID y Citas (Hito 3)",
+      "item": [
+        {
+          "name": "POST Agendar Cita Exitosa (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/citas",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paciente_id\": 1,\n  \"medico_id\": 1,\n  \"fecha\": \"2026-12-22\",\n  \"hora\": \"10:00\",\n  \"observaciones\": \"Chequeo general y ECG\",\n  \"servicios\": [\n    {\n      \"servicio_id\": 1,\n      \"notas\": \"Primera consulta\"\n    },\n    {\n      \"servicio_id\": 3,\n      \"notas\": \"Control preventivo\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cita agendada 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().datos || pm.response.json();",
+                  "pm.test('Estado pendiente y 2 servicios', () => { pm.expect(d.estado).to.eql('pendiente'); pm.expect(d.servicios).to.have.lengthOf(2); });",
+                  "if (d.id) pm.globals.set('cita_id', d.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Cita Traslape Horario (Error 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/citas",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paciente_id\": 2,\n  \"medico_id\": 1,\n  \"fecha\": \"2026-12-22\",\n  \"hora\": \"10:15\",\n  \"servicios\": [\n    {\n      \"servicio_id\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Bloqueo traslape 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Cita Medico Inactivo (Error 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/citas",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paciente_id\": 1,\n  \"medico_id\": 4,\n  \"fecha\": \"2026-12-23\",\n  \"hora\": \"09:00\",\n  \"servicios\": [\n    {\n      \"servicio_id\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Bloqueo medico inactivo 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Cita Servicio Inexistente Rollback (400/404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/citas",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paciente_id\": 1,\n  \"medico_id\": 2,\n  \"fecha\": \"2026-12-24\",\n  \"hora\": \"11:00\",\n  \"servicios\": [\n    {\n      \"servicio_id\": 99999\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza y revierte transaccion', () => pm.expect([400, 404]).to.include(pm.response.code));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Listar Citas con Filtros",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/citas?fecha=2026-12-22&medico_id=1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "2026-12-22"
+                },
+                {
+                  "key": "medico_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Listado citas 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Detalle de Cita por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/citas/{{cita_id}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas",
+                "{{cita_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Detalle cita 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Completar Estado de Cita",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/citas/{{cita_id}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas",
+                "{{cita_id}}",
+                "estado"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"completada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cita completada 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Cita Ya Cerrada (Error 409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/citas/{{cita_id}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "citas",
+                "{{cita_id}}",
+                "estado"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_operador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"cancelada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Bloquea cita cerrada 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Reportes Analiticos y Robustez (Hito 3)",
+      "item": [
+        {
+          "name": "GET Reporte de Ingresos (Admin 200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/reportes/ingresos?desde=2026-12-01&hasta=2026-12-31",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "reportes",
+                "ingresos"
+              ],
+              "query": [
+                {
+                  "key": "desde",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-12-31"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Reporte ingresos 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Reporte Citas por Medico (Admin 200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/reportes/citas-por-medico",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "reportes",
+                "citas-por-medico"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Reporte medicos 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Reporte Servicios Top (Admin 200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/reportes/servicios-top",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "reportes",
+                "servicios-top"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Reporte servicios 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Ruta Inexistente (Error 404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/api/ruta-que-no-existe",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "ruta-que-no-existe"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Ruta inexistente 404', () => pm.response.to.have.status(404));"
                 ],
                 "type": "text/javascript"
               }
